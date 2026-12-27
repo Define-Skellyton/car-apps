@@ -5,6 +5,7 @@ My car apps, laid out as an [SPAppstore repository](https://github.com/aaayd/SPA
 ## Apps
 
 - [Hello World](hello-world/README.md): shows "Hello World" when you open it.
+- [Dwarf Dash](dwarf-dash/README.md): shows a dwarf on the driver display. Not tried in a car yet.
 
 ## Layout
 

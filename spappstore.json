@@ -4,6 +4,20 @@
   "discoverable": false,
   "apps": [
     {
+      "id": "0x000000E8",
+      "name": "Dwarf Dash",
+      "version": "0.1.0",
+      "versionCode": 10,
+      "summary": "Shows a dwarf on the driver display. For the 12.3-inch display and IHU 3.2.",
+      "author": "",
+      "url": "packages/0x000000E8-0.1.0.zip",
+      "size": 131275,
+      "sha256": "9b15caea55898af0769487387897a0a35d934bf4717dacdf8c29175a0cba5e89",
+      "ihu": [
+        "3.2"
+      ]
+    },
+    {
       "id": "0x000000E7",
       "name": "Hello World",
       "version": "1.1.0",
