@@ -1,7 +1,8 @@
 /* buttons.cpp - from the car's buttons to the QML.
  *
  * Two ways lead here. Next, previous and play come as ordinary key presses to the window, while the app has the car's
- * sound (sound.cpp). The voice button is read along with (voice.cpp). Both end up in the log (log.cpp) and in the
+ * sound (sound.cpp). The voice button is read along with (voice.cpp), and so are the messages that tell the unit
+ * itself of its buttons (panel.cpp). All end up in the log (log.cpp) and in the
  * properties ev... of main.qml; evCount goes up by one each time and tells the QML to look at the others. */
 #include "buttons.h"
 
@@ -45,7 +46,7 @@ static QMetaObject link_meta = { { 0 /* QObject's, set at start */, &link_string
 
 class ButtonLink : public QObject {
 public:
-  explicit ButtonLink(QObject *r) : QObject(0), root(r), count(0), sound(-1), voice(-1), lines(0), copies(0), clears(0), down() {}
+  explicit ButtonLink(QObject *r) : QObject(0), root(r), count(0), sound(-1), voice(-1), panel(-1), lines(0), copies(0), clears(0), down() {}
   const QMetaObject *metaObject() const override { return &link_meta; }
   int qt_metacall(QMetaObject::Call c, int id, void **a) override
   {
@@ -86,10 +87,11 @@ public:
 protected:
   void timerEvent(QTimerEvent *) override                  /* properties may only be set on this thread */
   {
-    int key, kind, s = sound_state, v = voice_heard;
+    int source, code, kind, s = sound_state, v = voice_heard, p = panel_heard;
     if (s != sound) { sound = s; root->setProperty("soundState", QVariant(s)); }
     if (v != voice) { voice = v; root->setProperty("voiceHeard", QVariant(v)); }
-    while (voice_next(&key, &kind)) happened(FROM_VOICE, key, kind);
+    if (p != panel) { panel = p; root->setProperty("panelHeard", QVariant(p)); }
+    while (told_next(&source, &code, &kind)) happened(source, code, kind);
   }
 
 private:
@@ -114,6 +116,7 @@ private:
   void show(const Press *p)
   {
     root->setProperty("evButton", QVariant(button_of(p->source, p->code)));
+    root->setProperty("evSource", QVariant(p->source));
     root->setProperty("evCode", QVariant(p->code));
     root->setProperty("evKind", QVariant(p->kind));
     root->setProperty("evDate", QVariant(p->date));
@@ -122,8 +125,8 @@ private:
   }
 
   QObject *root;
-  int count, sound, voice, lines, copies, clears;
-  int down[2];
+  int count, sound, voice, panel, lines, copies, clears;
+  int down[SOURCES];
 };
 
 static void link_metacall(QObject *o, QMetaObject::Call c, int id, void **)

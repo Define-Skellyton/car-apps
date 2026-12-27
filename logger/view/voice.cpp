@@ -12,30 +12,31 @@
 #include "buttons.h"
 
 enum { MAX_PROGRAMS = 40, NOTIFY_KEY = 0x00210002, NOTHING = -1 };
-typedef const volatile DWORD *Block;
 
 volatile int voice_heard;
 
 /* ---- from the reading thread to the screen's: one writes, one reads ---- */
 
 enum { ROOM = 32 };
-static struct { int key, kind; } waiting[ROOM];
+static struct { int source, code, kind; } waiting[ROOM];
 static volatile unsigned put, taken;
 
-static void tell(int key, int kind)
+void tell(int source, int code, int kind)
 {
   if (put - taken >= ROOM) return;
-  waiting[put % ROOM].key = key;
+  waiting[put % ROOM].source = source;
+  waiting[put % ROOM].code = code;
   waiting[put % ROOM].kind = kind;
   __asm__ volatile("dmb" ::: "memory");
   put = put + 1;
 }
 
-bool voice_next(int *key, int *kind)
+bool told_next(int *source, int *code, int *kind)
 {
   if (taken == put) return false;
   __asm__ volatile("dmb" ::: "memory");
-  *key = waiting[taken % ROOM].key;
+  *source = waiting[taken % ROOM].source;
+  *code = waiting[taken % ROOM].code;
   *kind = waiting[taken % ROOM].kind;
   taken = taken + 1;
   return true;
@@ -44,7 +45,7 @@ bool voice_next(int *key, int *kind)
 /* ---- the unit's shared memory ---- */
 
 /* Windows CE can only open a named block by asking to create it. If it was not there, ours goes again at once. */
-static Block open_block(const wchar_t *name, HANDLE *h)
+Block open_block(const wchar_t *name, HANDLE *h)
 {
   void *at = 0;
   *h = CreateFileMappingW(INVALID_HANDLE_VALUE, 0, 4 /* as the unit's own */, 0, 0x100, name);
@@ -54,7 +55,7 @@ static Block open_block(const wchar_t *name, HANDLE *h)
   return (Block)at + 1;
 }
 
-static void close_block(Block b, HANDLE h)
+void close_block(Block b, HANDLE h)
 {
   UnmapViewOfFile((const void *)(b - 1));
   CloseHandle(h);
@@ -95,7 +96,9 @@ DWORD voice_thread(void *)
   bool logged = false;
   int lines = 0;
 
+  panel_start();
   for (;; Sleep(2)) {                                      /* the next call can follow within milliseconds */
+    panel_poll();
     DWORD now = GetTickCount();
     if (!looked || now - looked > 2000) {                  /* is it there, and still the same program? */
       looked = now | 1;
@@ -115,7 +118,7 @@ DWORD voice_thread(void *)
       }
       if (!calls && !logged) { logged = true; ihu_log(L"[voice] not found yet: %s", !list ? L"no list of programs" : found == NOTHING ? L"Android Auto is not in the list" : L"it has no calls"); }
     }
-    if (!calls) { Sleep(500); continue; }
+    if (!calls) continue;
 
     /* A call is written word by word over the one before it, so it counts once it was read twice the same. */
     Call c = read_call(calls);
@@ -125,7 +128,7 @@ DWORD voice_thread(void *)
     told = c;
     if (c.kind == NOTHING) continue;
     if (lines++ < 200) ihu_log(L"[voice] button %d, %s", c.key, c.kind == PRESSED ? L"pressed" : c.kind == HELD ? L"held" : L"let go");
-    tell(c.key, c.kind);
+    tell(FROM_VOICE, c.key, c.kind);
   }
   return 0;
 }

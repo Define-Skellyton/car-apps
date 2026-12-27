@@ -20,8 +20,10 @@ Item {
     // ---- set by view/buttons.cpp
     property int soundState: 0                    // 0: off, 1: asking, 2: ours, 3: another source took the sound, 4: failed
     property int voiceHeard: 0                    // 1: presses of the voice button can be read
+    property int panelHeard: 0                    // 1: the unit's own messages can be read
     property int evButton: 0                      // what happened last: the button (see names), and its code
     property int evCode: 0
+    property int evSource: 0                      // 3: the code is the number of a button in the unit's own messages
     property int evKind: 0                        // 0: pressed, 1: held, 2: let go
     property int evDate: 0                        // 20261227
     property int evTime: 0                        // 235804
@@ -35,7 +37,7 @@ Item {
     signal copyAsked()
     signal clearAsked()
 
-    property var names: ["Unknown", "Previous", "Play / pause", "Next", "Voice"]
+    property var names: ["Unknown", "Previous", "Play / pause", "Next", "Voice", "Home"]
     property bool on: soundState === 1 || soundState === 2
     property bool logOpen: false
     property string last: ""                      // the big text
@@ -43,7 +45,7 @@ Item {
     property string copyNote: ""
     property int banner: (layoutState === 3 && touchY > safeY && touchY < safeY + safeHeight - 100) ? touchY - safeY : 0
 
-    function nameOf(button, code) { return button > 0 ? names[button] : names[0] + " " + code.toString(16) }
+    function nameOf() { return evButton > 0 ? names[evButton] : evSource === 3 ? "Button " + evCode : names[0] + " " + evCode.toString(16) }
     function two(n) { return (n < 10 ? "0" : "") + n }
     function clock(t) { return two(Math.floor(t / 10000)) + ":" + two(Math.floor(t / 100) % 100) + ":" + two(t % 100) }
     function day(d) { return Math.floor(d / 10000) + "-" + two(Math.floor(d / 100) % 100) + "-" + two(d % 100) }
@@ -53,15 +55,15 @@ Item {
     onEvCountChanged: {
         if (evCount === 0) return;
         if (evKind !== 2) {
-            log.insert(0, { what: nameOf(evButton, evCode), held: evKind === 1, day: day(evDate), at: clock(evTime) });
+            log.insert(0, { what: nameOf(), held: evKind === 1, day: day(evDate), at: clock(evTime) });
             if (log.count > 200) log.remove(200);
         }
         if (evOld) return;
         if (evKind !== 2) {
-            last = nameOf(evButton, evCode);
+            last = nameOf();
             lastNote = (evKind === 1 ? "held at " : "pressed at ") + clock(evTime);
         }
-        if (evButton > 0) tiles.itemAt(evButton - 1).happened(evKind);
+        if (evButton > 0 && evButton < 5) tiles.itemAt(evButton - 1).happened(evKind);
     }
     onClearCountChanged: if (clearCount > 0) { log.clear(); last = ""; lastNote = "" }
     onCopyCountChanged: if (copyCount > 0) {
@@ -107,7 +109,7 @@ Item {
                         width: parent.width - 40
                         horizontalAlignment: Text.AlignHCenter
                         elide: Text.ElideRight
-                        text: screen.last !== "" ? screen.last : screen.soundState === 2 || screen.voiceHeard === 1 ? "Press a button" : "Tap Start"
+                        text: screen.last !== "" ? screen.last : screen.soundState === 2 || screen.voiceHeard === 1 || screen.panelHeard === 1 ? "Press a button" : "Tap Start"
                         color: screen.last === "" ? "#8fa3b5" : "white"
                         font.pixelSize: free.tall ? 72 : 40
                         font.bold: true
@@ -184,6 +186,7 @@ Item {
                            "Listening. The radio is quiet until you tap Stop.",
                            "Another source took the sound. Tap Start to listen again.",
                            "The car did not give this app its sound. Tap Start to try again."][screen.soundState]
+                          + (screen.panelHeard === 1 ? "\nOther buttons show with a number." : "")
                 }
 
                 Rectangle {

@@ -5,7 +5,7 @@ My car apps, laid out as an [SPAppstore repository](https://github.com/aaayd/SPA
 ## Apps
 
 - [Hello World](hello-world/README.md): shows "Hello World" when you open it.
-- [Logger](logger/README.md): shows and logs the car's buttons as you press them. Not tried in a car yet.
+- [Logger](logger/README.md): shows and logs the car's buttons as you press them.
 
 ## Layout
 

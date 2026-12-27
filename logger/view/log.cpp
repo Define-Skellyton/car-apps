@@ -1,7 +1,7 @@
 /* log.cpp - the log of the buttons pressed: data\buttons.csv, one line for each,
  *   2026-12-27 23:58:04,Next,pressed,K1000083
  * The last word is how the button reached the app: K and the code of Qt's key, or V and the number that the unit has
- * for it. Both in hexadecimal. The screen shows the newest lines, the file holds up to 128 kB of them. */
+ * for it, or P and the number of the button in the unit's messages (panel.cpp). All in hexadecimal. The screen shows the newest lines, the file holds up to 128 kB of them. */
 #include "buttons.h"
 
 enum { MOST = 128 * 1024, KEEP = 64 * 1024, SHOWN = 200, LINE = 80 };
@@ -13,6 +13,7 @@ struct SystemTime { WORD year, month, weekday, day, hour, minute, second, ms; };
 int button_of(int source, int code)
 {
   if (source == FROM_VOICE) return code == 3 ? VOICE : OTHER;
+  if (source == FROM_PANEL) return code == 19 ? HOME : OTHER;
   switch (code) {                                          /* Qt::Key_Media... */
   case 0x01000082: return PREVIOUS;
   case 0x01000083: return NEXT;
@@ -61,13 +62,13 @@ static DWORD start_of_line(DWORD at, DWORD n) { while (at < n && text[at - 1] !=
 
 void log_add(const Press *p)
 {
-  static const wchar_t *const names[] = { L"Unknown", L"Previous", L"Play/pause", L"Next", L"Voice" };
+  static const wchar_t *const names[] = { L"Unknown", L"Previous", L"Play/pause", L"Next", L"Voice", L"Home" };
   wchar_t path[320], wide[LINE];
   char line[LINE];
   DWORD put = 0;
   int n = wsprintfW(wide, L"%04d-%02d-%02d %02d:%02d:%02d,%s,%s,%s%x\r\n", p->date / 10000, p->date / 100 % 100, p->date % 100,
                     p->time / 10000, p->time / 100 % 100, p->time % 100, names[button_of(p->source, p->code)],
-                    p->kind == HELD ? L"held" : L"pressed", p->source == FROM_VOICE ? L"V" : L"K", p->code);
+                    p->kind == HELD ? L"held" : L"pressed", p->source == FROM_VOICE ? L"V" : p->source == FROM_PANEL ? L"P" : L"K", p->code);
   for (int i = 0; i < n; i++) line[i] = (char)wide[i];
   path_of(path);
   if (!ihu_file_exists(path) && !write_new(path, 0, 0)) return;
@@ -94,8 +95,8 @@ static bool understand(const char *s, DWORD n, Press *p)   /* one line, without 
   p->time = number(s + 11, 2) * 10000 + number(s + 14, 2) * 100 + number(s + 17, 2);
   DWORD at = n;
   while (at && s[at - 1] != ',') at--;
-  if (at < 5 || at >= n || (s[at] != 'K' && s[at] != 'V')) return false;
-  p->source = s[at] == 'V' ? FROM_VOICE : FROM_KEYS;
+  if (at < 5 || at >= n || (s[at] != 'K' && s[at] != 'V' && s[at] != 'P')) return false;
+  p->source = s[at] == 'V' ? FROM_VOICE : s[at] == 'P' ? FROM_PANEL : FROM_KEYS;
   p->kind = memcmp(s + at - 5, "held,", 5) ? PRESSED : HELD;
   unsigned code = 0;
   for (DWORD i = at + 1; i < n; i++) {
@@ -128,11 +129,29 @@ bool log_clear()
   wchar_t path[320];
   path_of(path);
   bool ok = !ihu_file_exists(path) || DeleteFileW(path);
+  wsprintfW(path, L"%sdata\\signals.csv", g_base);
+  DeleteFileW(path);
   ihu_log(L"[log] cleared: %d", ok);
   return ok;
 }
 
 /* ---- to a USB stick, which the unit shows as a folder \UH<number> ---- */
+
+static bool copy_signals(const wchar_t *to)                /* what panel.cpp noted; none is no fault */
+{
+  static BYTE piece[4096];
+  wchar_t path[320];
+  DWORD n = 0, put = 0;
+  wsprintfW(path, L"%sdata\\signals.csv", g_base);
+  HANDLE a = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, 0, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, 0);
+  if (a == INVALID_HANDLE_VALUE) return true;
+  HANDLE b = CreateFileW(to, GENERIC_WRITE, 0, 0, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0);
+  bool ok = b != INVALID_HANDLE_VALUE;
+  while (ok && ReadFile(a, piece, sizeof piece, &n, 0) && n) ok = WriteFile(b, piece, n, &put, 0) && put == n;
+  if (b != INVALID_HANDLE_VALUE) { ok = FlushFileBuffers(b) && ok; CloseHandle(b); }
+  CloseHandle(a);
+  return ok;
+}
 
 int log_copy()
 {
@@ -141,11 +160,15 @@ int log_copy()
   int result = COPY_NO_STICK;
   HANDLE h = FindFirstFileW(L"\\UH*", &found);
   if (h == INVALID_HANDLE_VALUE) return result;
+  signals_flush = 1;
+  for (int i = 0; i < 25 && signals_flush; i++) Sleep(20);
   DWORD n = read_all(), from = n ? start_of_line(1, n) : 0;                    /* behind the title */
   do {
     if (!(found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) continue;
     wsprintfW(to, L"\\%s\\Logger.csv", found.cFileName);
     bool ok = write_new(to, text + from, n - from);
+    wsprintfW(to, L"\\%s\\Logger-signals.csv", found.cFileName);
+    ok = copy_signals(to) && ok;
     ihu_log(L"[log] copied to %s: %d", to, ok);
     if (ok) result = COPY_DONE;
     else if (result != COPY_DONE) result = COPY_FAILED;
