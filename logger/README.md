@@ -1,4 +1,4 @@
-# Car Buttons
+# Logger
 
 Shows the car's buttons on the centre screen as you press them, and keeps a log of them. For Volvo Sensus head units
 (built to run on IHU 3.0 and 3.2).
@@ -7,7 +7,7 @@ Shows the car's buttons on the centre screen as you press them, and keeps a log 
 
 ## Use it
 
-Install it as [Hello World](../hello-world/README.md#put-it-on-the-car), or from `usb/CarButto_v0.1.0.vbf`. Open it while
+Install it as [Hello World](../hello-world/README.md#put-it-on-the-car), or from `usb/Logger_v0.1.1.vbf`. Open it while
 parked.
 
 | Button | When it shows |
@@ -21,7 +21,7 @@ reach the app but is not known to it shows as "Unknown" with its code.
 ## The log
 
 Tap **Log** for the newest 200 presses, with date and time by the car's clock. It stays when the app is closed, and only grows
-while the app runs. **Copy to USB** puts it on a USB stick as `CarButtons-log.csv`, which opens in Excel or Numbers.
+while the app runs. **Copy to USB** puts it on a USB stick as `Logger.csv`, which opens in Excel or Numbers.
 **Clear**, tapped twice, empties it. On the unit it is `\HDD3\Qt\0x000000E9\data\buttons.csv`, at most 128 kB: then the older half goes.
 
 If a button does not show, `view.log` in the same folder may say why: `[sound]`, `[voice]` and `[buttons]`.
@@ -36,7 +36,7 @@ Raise `Version` and `VersionName` in `app.conf` for every release, then:
 
 ```sh
 pip install ziglang==0.17.1
-python car-buttons/build.py
+python logger/build.py
 ```
 
 ## Licences

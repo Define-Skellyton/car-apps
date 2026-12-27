@@ -144,7 +144,7 @@ int log_copy()
   DWORD n = read_all(), from = n ? start_of_line(1, n) : 0;                    /* behind the title */
   do {
     if (!(found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) continue;
-    wsprintfW(to, L"\\%s\\CarButtons-log.csv", found.cFileName);
+    wsprintfW(to, L"\\%s\\Logger.csv", found.cFileName);
     bool ok = write_new(to, text + from, n - from);
     ihu_log(L"[log] copied to %s: %d", to, ok);
     if (ok) result = COPY_DONE;

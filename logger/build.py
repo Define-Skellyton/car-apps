@@ -2,11 +2,11 @@
 """Builds the app for a Volvo Sensus head unit and lists it in this repository.
 
   pip install ziglang==0.17.1
-  python car-buttons/build.py
+  python logger/build.py
 
 Makes, from app.conf, qml/, view/ and assets/:
   packages/0x000000E9-<version>.zip      the package, listed in spappstore.json
-  car-buttons/usb/CarButto_v<version>.vbf  the same app for "Install from USB" in Homebrew
+  logger/usb/Logger_v<version>.vbf  the same app for "Install from USB" in Homebrew
 
 The compiler set-up, the code that talks to the unit's screen manager and the packing tools are
 SPAppstore's (https://github.com/aaayd/SPAppstore, PolyForm Noncommercial 1.0.0), fetched at one fixed

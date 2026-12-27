@@ -4,17 +4,6 @@
   "discoverable": false,
   "apps": [
     {
-      "id": "0x000000E9",
-      "name": "Car Buttons",
-      "version": "0.1.0",
-      "versionCode": 10,
-      "summary": "Shows which of the car's buttons you press, and keeps a log.",
-      "author": "",
-      "url": "packages/0x000000E9-0.1.0.zip",
-      "size": 38639,
-      "sha256": "31c669377fdf7fce971c2c6844f6e9f0c70f3bd4fb0d53f233cffe57cae2ae75"
-    },
-    {
       "id": "0x000000E7",
       "name": "Hello World",
       "version": "1.1.0",
@@ -33,6 +22,17 @@
           "sha256": "a21f23673c547f39cdd610db5fdbf0237adabc2c9ec946e52bb4a8bf1eb061d9"
         }
       ]
+    },
+    {
+      "id": "0x000000E9",
+      "name": "Logger",
+      "version": "0.1.1",
+      "versionCode": 11,
+      "summary": "Shows which of the car's buttons you press, and keeps a log.",
+      "author": "",
+      "url": "packages/0x000000E9-0.1.1.zip",
+      "size": 38604,
+      "sha256": "69fc53c7c37cb799473abc75beebe3110dc7dd59efcffe6f4d7b03b00eb0f6ee"
     }
   ]
 }

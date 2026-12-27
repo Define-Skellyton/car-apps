@@ -1,4 +1,4 @@
-// Car Buttons - the whole screen. The unit's Qt is 5.1: use QtQuick 2.0 only.
+// Logger - the whole screen. The unit's Qt is 5.1: use QtQuick 2.0 only.
 //
 // The window always covers the full 768 x 1024 screen and is see-through. The unit says which part of
 // it the app may draw in, and the view process sets that in the properties below.
@@ -65,7 +65,7 @@ Item {
     }
     onClearCountChanged: if (clearCount > 0) { log.clear(); last = ""; lastNote = "" }
     onCopyCountChanged: if (copyCount > 0) {
-        copyNote = ["", "Copied to the USB stick as CarButtons-log.csv", "No USB stick found", "The USB stick could not be written"][copyState];
+        copyNote = ["", "Copied to the USB stick as Logger.csv", "No USB stick found", "The USB stick could not be written"][copyState];
         copyNoteEnd.restart();
     }
     Timer { id: copyNoteEnd; interval: 6000; onTriggered: screen.copyNote = "" }

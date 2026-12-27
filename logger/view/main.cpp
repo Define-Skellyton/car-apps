@@ -1,4 +1,4 @@
-/* CarButtons.exe - shows qml\main.qml with the head unit's own Qt 5.1.
+/* Logger.exe - shows qml\main.qml with the head unit's own Qt 5.1.
  *
  * The unit starts this when the app's tile is opened. Dealing with the unit's screen manager is done by
  * SPAppstore's view/shell.cpp, which build.py fetches and compiles in. */
