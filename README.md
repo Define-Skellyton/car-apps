@@ -5,6 +5,7 @@ My car apps, laid out as an [SPAppstore repository](https://github.com/aaayd/SPA
 ## Apps
 
 - [Hello World](hello-world/README.md): shows "Hello World" when you open it.
+- [Explorer](explorer/README.md): lists the functions in the unit's own libraries and saves the lists to USB.
 
 ## Layout
 

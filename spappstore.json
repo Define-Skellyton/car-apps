@@ -4,6 +4,17 @@
   "discoverable": false,
   "apps": [
     {
+      "id": "0x000000EB",
+      "name": "Explorer",
+      "version": "0.1.0",
+      "versionCode": 10,
+      "summary": "Lists the functions in the unit's own libraries and saves the list to USB.",
+      "author": "",
+      "url": "packages/0x000000EB-0.1.0.zip",
+      "size": 43005,
+      "sha256": "91b5e3ac1cccb7ff7d6968951c7de9d7d160709c065e6b61cfc36029ea43b7c5"
+    },
+    {
       "id": "0x000000E7",
       "name": "Hello World",
       "version": "1.1.0",
