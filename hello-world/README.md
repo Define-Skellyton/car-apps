@@ -5,8 +5,10 @@ Tested in an emulator only, not in a car yet.
 
 ## Put it on the car
 
-This repository is private, so Homebrew cannot download from it. Use a USB stick instead. The car needs Homebrew
-(SPAppstore) 1.0.4 or later.
+In Homebrew (SPAppstore), while parked: **Repositories**, **Add repository**, type `Define-Skellyton/car-apps`, then
+install Hello World from the list of apps. This needs the repository to be public on GitHub.
+
+Or from a USB stick, with Homebrew 1.0.4 or later:
 
 1. Copy `usb/HelloWor_v1.0.0.vbf` into a folder on a FAT32 stick, such as `apps/`. In the stick's root, the car's own
    software download would offer to install it.

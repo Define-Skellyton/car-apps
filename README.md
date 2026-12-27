@@ -12,6 +12,6 @@ My car apps, laid out as an [SPAppstore repository](https://github.com/aaayd/SPA
 - `packages/`: one zip or `.vbf` per app, added with SPAppstore's `tools/repo-tool.py`.
 - `images/`: optional app pictures.
 
-`discoverable: false` does not make this repository private. Only GitHub's own visibility setting does that,
-and the store cannot read a repository that is private on GitHub. Apps can still be installed from
-a USB stick: see the app's own README.
+To install from here, open Homebrew in the car, choose **Repositories**, **Add repository**, and type
+`Define-Skellyton/car-apps`. That works while this repository is public on GitHub. `discoverable: false` only keeps it
+off the Discover page: anyone who knows the address can see it and add it.
