@@ -22,6 +22,26 @@
           "sha256": "a21f23673c547f39cdd610db5fdbf0237adabc2c9ec946e52bb4a8bf1eb061d9"
         }
       ]
+    },
+    {
+      "id": "0x000000E9",
+      "name": "Logger",
+      "version": "0.2.0",
+      "versionCode": 20,
+      "summary": "Shows which of the car's buttons you press, and keeps a log.",
+      "author": "",
+      "url": "packages/0x000000E9-0.2.0.zip",
+      "size": 41059,
+      "sha256": "7af6e01090be7e45320022b13d7ffd7d71765540c5f6b1e1726eb42f9a1a80d1",
+      "versions": [
+        {
+          "version": "0.1.1",
+          "versionCode": 11,
+          "url": "packages/0x000000E9-0.1.1.zip",
+          "size": 38604,
+          "sha256": "69fc53c7c37cb799473abc75beebe3110dc7dd59efcffe6f4d7b03b00eb0f6ee"
+        }
+      ]
     }
   ]
 }
