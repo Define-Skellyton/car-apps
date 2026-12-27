@@ -6,13 +6,22 @@
     {
       "id": "0x000000E7",
       "name": "Hello World",
-      "version": "1.0.0",
-      "versionCode": 100,
+      "version": "1.1.0",
+      "versionCode": 110,
       "summary": "Shows Hello World when you open it.",
       "author": "",
-      "url": "packages/0x000000E7-1.0.0.zip",
-      "size": 22907,
-      "sha256": "a21f23673c547f39cdd610db5fdbf0237adabc2c9ec946e52bb4a8bf1eb061d9"
+      "url": "packages/0x000000E7-1.1.0.zip",
+      "size": 23153,
+      "sha256": "301bfc4f78129b6fa1a02e546f2d749a3df3cf8a80b48e782face88f8da96cc6",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "versionCode": 100,
+          "url": "packages/0x000000E7-1.0.0.zip",
+          "size": 22907,
+          "sha256": "a21f23673c547f39cdd610db5fdbf0237adabc2c9ec946e52bb4a8bf1eb061d9"
+        }
+      ]
     }
   ]
 }
