@@ -1,27 +1,33 @@
 # Dwarf Dash
 
 Shows a dwarf on the driver display, the one behind the steering wheel. For Volvo Sensus head units with IHU 3.2 and the
-12.3-inch driver display. An 8-inch display and an IHU 3.0 show the name only, without the picture.
+12.3-inch driver display. Use it while parked.
 
-**Not tried in a car yet.** Tested in an emulator with a made-up car only.
+- **Small**, about 100 x 100 points, where the album cover goes. Worked in a car (0.3.0).
+- **Big**, in the place of the navigation's map: about 460 x 370 points are free of the gauges. Not tried in a car yet,
+  only in an emulator with a made-up car.
 
 ## Use it
 
 In Homebrew (SPAppstore), while parked: **Repositories**, **Add repository**, type `Define-Skellyton/car-apps@dwarf`, then
-install Dwarf Dash. Or install `usb/DwarfDas_v0.3.0.vbf` [from a USB stick](../hello-world/README.md#put-it-on-the-car).
+install Dwarf Dash. Or install `usb/DwarfDas_v0.4.0.vbf` [from a USB stick](../hello-world/README.md#put-it-on-the-car).
 
-Open it, and it goes full screen on the centre screen after a second. Tap **Show the dwarf**. The driver display has to show what is playing, not the map.
+**Big:** set the driver display to show the map, then tap **Show big dwarf**. The radio goes on. The app paints into the
+memory that the navigation draws its map in, and again whenever the navigation has drawn over it, so it may flicker. **Hide
+big dwarf** puts back what was there. If the app is closed without that, the dwarf stays until the navigation draws again or
+the unit restarts.
 
-The car shows a picture there only for the app that has its sound. So the app takes the sound, plays silence, and hands the
-dwarf over as if it were an album cover. The radio is quiet meanwhile. Tap **Hide the dwarf**, or choose the radio, to end it.
+**Small:** set the driver display to show what is playing, then tap **Show small dwarf**. The car shows a picture there only
+for the app that has its sound, so the app takes the sound and plays silence. Hide it, or choose the radio, to end it.
 
-If nothing shows, the small line under the message says which step failed. The lines with `[dash]` in `\HDD3\Qt\0x000000E8\data\view.log` on the unit say more.
+The small line under the message says how each step went. The numbers after "big NO": 1 the unit lacks a function, 2 the
+picture cannot be read, 3 the display has another size, 4 its memory cannot be written, 5 no memory. The lines with `[dash]`
+and `[big]` in `\HDD3\Qt\0x000000E8\data\view.log` on the unit say more.
 
 ## Change it
 
-- The picture is `assets/dwarf.png`, 200 x 200 points and at most 150 kB; the car makes it about 100 x 100. It was drawn as
-  `art/dwarf.svg`. `assets/dwarf_big.png` is the one on the centre screen.
-- The screen is `qml/main.qml`, the driver display `view/dash.cpp`.
+- The dwarf is `art/dwarf.svg`. `python dwarf-dash/art/make-pictures.py` makes everything in `assets/` from it.
+- The centre screen is `qml/main.qml`, the small dwarf `view/dash.cpp`, the big one `view/big.cpp`.
 
 Raise `Version` and `VersionName` in `app.conf` for every release, then:
 
@@ -34,5 +40,5 @@ python dwarf-dash/build.py
 
 The program contains code from [SPAppstore](https://github.com/aaayd/SPAppstore) (PolyForm Noncommercial 1.0.0, so no
 commercial use) and the OpenIHU SDK (MIT). Both licences are in the package. How the car is asked was learnt from
-[Android Auto+](https://github.com/aaayd/SensusAndroidAutoPlus) and [Supernova](https://github.com/sakramentas/supernova);
-no code of theirs is in here.
+[Android Auto+](https://github.com/aaayd/SensusAndroidAutoPlus), [Supernova](https://github.com/sakramentas/supernova) and
+[SensusCarPlay](https://github.com/klusekP/SensusCarPlay-Source); no code of theirs is in here.

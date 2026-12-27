@@ -1,4 +1,4 @@
-/* dash.cpp - the picture on the driver display.
+/* dash.cpp - the small picture on the driver display, and what the QML has to do with both.
  *
  * The unit has a call for "what is playing now": four lines of text and the path of a picture. The driver
  * display shows them for the app that has the car's sound. So to show a picture, this app asks for the
@@ -58,9 +58,7 @@ static int (*wave_write)(HANDLE, WaveHeader *, unsigned);
 static int (*wave_reset)(HANDLE);
 static int (*wave_close)(HANDLE);
 
-struct Function { void *slot; const wchar_t *name; };
-
-static bool load(const wchar_t *dll, const Function *f, int count)
+bool load(const wchar_t *dll, const Function *f, int count)
 {
   HANDLE m = LoadLibraryW(dll);
   if (!m) { ihu_log(L"[dash] %s cannot be loaded, error %u", dll, GetLastError()); return false; }
@@ -221,40 +219,44 @@ static DWORD dash_thread(void *)
   return 0;
 }
 
-/* ---- between the QML and the thread: an object with two slots, its meta-object written out by hand as in shell.cpp ---- */
+/* ---- between the QML and the thread: an object with four slots, its meta-object written out by hand as in shell.cpp ---- */
 
-static const struct { QByteArrayData data[4]; char chars[28]; } dash_strings = {
-  { { -1, 8, 0, 4 * 16 - 0 * 16 + 0 },                     /* 0 "DashLink" */
-    { -1, 6, 0, 4 * 16 - 1 * 16 + 9 },                     /* 1 "onShow" */
-    { -1, 0, 0, 4 * 16 - 2 * 16 + 16 },                    /* 2 "" */
-    { -1, 6, 0, 4 * 16 - 3 * 16 + 17 } },                  /* 3 "onHide" */
-  "DashLink\0onShow\0\0onHide\0"
+static const struct { QByteArrayData data[6]; char chars[48]; } dash_strings = {
+  { { -1, 8, 0, 6 * 16 - 0 * 16 + 0 },                     /* 0 "DashLink" */
+    { -1, 6, 0, 6 * 16 - 1 * 16 + 9 },                     /* 1 "onShow" */
+    { -1, 0, 0, 6 * 16 - 2 * 16 + 16 },                    /* 2 "" */
+    { -1, 6, 0, 6 * 16 - 3 * 16 + 17 },                    /* 3 "onHide" */
+    { -1, 9, 0, 6 * 16 - 4 * 16 + 24 },                    /* 4 "onBigShow" */
+    { -1, 9, 0, 6 * 16 - 5 * 16 + 34 } },                  /* 5 "onBigHide" */
+  "DashLink\0onShow\0\0onHide\0onBigShow\0onBigHide\0"
 };
 static const unsigned dash_data[] = {
-  7, 0, 0, 0, 2, 14, 0, 0, 0, 0, 0, 0, 0, 0,               /* revision 7, two methods from 14 on, nothing else */
-  1, 0, 24, 2, 0x0a,                                       /* name, argc, parameters, tag, public slot */
-  3, 0, 25, 2, 0x0a,
-  43, 43,                                                  /* both return void */
+  7, 0, 0, 0, 4, 14, 0, 0, 0, 0, 0, 0, 0, 0,               /* revision 7, four methods from 14 on, nothing else */
+  1, 0, 34, 2, 0x0a,                                       /* name, argc, parameters, tag, public slot */
+  3, 0, 35, 2, 0x0a,
+  4, 0, 36, 2, 0x0a,
+  5, 0, 37, 2, 0x0a,
+  43, 43, 43, 43,                                          /* all return void */
   0
 };
 
 static void dash_metacall(QObject *, QMetaObject::Call c, int id, void **)
 {
   if (c != QMetaObject::InvokeMetaMethod) return;
-  ihu_log(L"[dash] tapped: %s", id == 0 ? L"show" : L"hide");
-  wanted = id == 0;
+  ihu_log(L"[dash] tapped: %s, %s", id < 2 ? L"small" : L"big", id % 2 ? L"hide" : L"show");
+  if (id < 2) wanted = id == 0; else big_wanted = id == 2;
 }
 static QMetaObject dash_meta = { { 0 /* QObject's, set at start */, &dash_strings, dash_data, dash_metacall, 0, 0 } };
 
 class DashLink : public QObject {
 public:
-  explicit DashLink(QObject *r) : QObject(0), root(r), told(-1) { for (int i = 0; i < STEPS; i++) steps_told[i] = -1; startTimer(200, Qt::CoarseTimer); }
+  explicit DashLink(QObject *r) : QObject(0), root(r), told(-1), big_told() { for (int i = 0; i < STEPS; i++) steps_told[i] = -1; startTimer(200, Qt::CoarseTimer); }
   const QMetaObject *metaObject() const override { return &dash_meta; }
   int qt_metacall(QMetaObject::Call c, int id, void **a) override
   {
     id = QObject::qt_metacall(c, id, a);
     if (id < 0) return id;
-    if (c == QMetaObject::InvokeMetaMethod) { if (id < 2) dash_metacall(this, c, id, a); id -= 2; }
+    if (c == QMetaObject::InvokeMetaMethod) { if (id < 4) dash_metacall(this, c, id, a); id -= 4; }
     return id;
   }
 protected:
@@ -262,14 +264,18 @@ protected:
   {
     int now = state;
     if (now != told) { told = now; root->setProperty("dashState", QVariant(now)); }
+    static const char *const names[BIG] = { "bigState", "bigError", "bigRedrawn" };
+    const int big[BIG] = { big_state, big_error, big_redrawn };
+    for (int i = 0; i < BIG; i++) if (big[i] != big_told[i]) { big_told[i] = big[i]; root->setProperty(names[i], QVariant(big[i])); }
     for (int i = 0; i < STEPS; i++) {
       int v = step[i];
       if (v != steps_told[i]) { steps_told[i] = v; root->setProperty(step_names[i], QVariant(v)); }
     }
   }
 private:
+  enum { BIG = 3 };
   QObject *root;
-  int told, steps_told[STEPS];
+  int told, big_told[BIG], steps_told[STEPS];
 };
 
 void dash_start(QQuickView *view)
@@ -283,7 +289,10 @@ void dash_start(QQuickView *view)
   DashLink *link = new (ihu_alloc(sizeof(DashLink) + 64)) DashLink(root);
   bool a = QObject::connect(root, "2showAsked()", link, "1onShow()", Qt::AutoConnection).d_ptr != 0;
   bool b = QObject::connect(root, "2hideAsked()", link, "1onHide()", Qt::AutoConnection).d_ptr != 0;
-  HANDLE t = CreateThread(0, 0, dash_thread, 0, 0, 0);
-  ihu_log(L"[dash] buttons: %d %d, thread: %d", a, b, t != 0);
+  bool c = QObject::connect(root, "2bigShowAsked()", link, "1onBigShow()", Qt::AutoConnection).d_ptr != 0;
+  bool d = QObject::connect(root, "2bigHideAsked()", link, "1onBigHide()", Qt::AutoConnection).d_ptr != 0;
+  HANDLE t = CreateThread(0, 0, dash_thread, 0, 0, 0), u = CreateThread(0, 0, big_thread, 0, 0, 0);
+  ihu_log(L"[dash] buttons: %d %d %d %d, threads: %d %d", a, b, c, d, t != 0, u != 0);
   if (t) CloseHandle(t);
+  if (u) CloseHandle(u);
 }

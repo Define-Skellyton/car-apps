@@ -1,5 +1,5 @@
 // Dwarf Dash - the screen in the middle of the car. The unit's Qt is 5.1: use QtQuick 2.0 only.
-// The picture on the driver display is view/dash.cpp's work; this only asks for it and tells how it went.
+// The pictures on the driver display are the work of view/dash.cpp and view/big.cpp; this only asks for them and tells how it went.
 //
 // The window always covers the full 768 x 1024 screen and is see-through. The unit says which part of
 // it the app may draw in, and the view process sets that in the properties below.
@@ -25,6 +25,12 @@ Item {
     property int stepPicture: -1
     signal showAsked()
     signal hideAsked()
+
+    property int bigState: 0                      // 0: hidden, 1: shown, 2: failed
+    property int bigError: 0
+    property int bigRedrawn: 0                    // how often the navigation had drawn over it
+    signal bigShowAsked()
+    signal bigHideAsked()
 
     function told(v, good) { return v === -1 ? "-" : v === good ? "OK" : "NO (" + v + ")"; }
     property bool on: dashState === 1 || dashState === 2
@@ -60,47 +66,60 @@ Item {
                 id: dwarf
                 source: "../dwarf_big.png"
                 smooth: true
-                width: free.tall ? 600 : 180; height: width
+                width: free.tall ? 450 : 120; height: width
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: free.tall ? 20 : 10
+                y: free.tall ? 20 : 6
             }
             Text {
                 id: message
-                anchors { top: dwarf.bottom; topMargin: free.tall ? 16 : 8; horizontalCenter: parent.horizontalCenter }
-                width: parent.width - 60
+                anchors { top: dwarf.bottom; topMargin: free.tall ? 14 : 4; horizontalCenter: parent.horizontalCenter }
+                width: parent.width - 40
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
                 color: "white"
-                font.pixelSize: 28
-                text: ["The radio goes quiet while the dwarf is on the driver display.",
+                font.pixelSize: free.tall ? 26 : 22
+                text: screen.bigState === 1 ? "The big dwarf is in the map's place. Set the driver display to show the map."
+                    : screen.bigState === 2 ? "The big dwarf did not work. The line below says why."
+                    : ["For use while parked. Big takes the map's place. Small takes the album cover's, and the radio goes quiet.",
                        "Asking the car...",
-                       "The dwarf was sent to the driver display.",
-                       "Another source is playing, so the dwarf has left.",
+                       "The small dwarf was sent to the driver display.",
+                       "Another source is playing, so the small dwarf has left.",
                        "The car did not allow it. The line below says why."][screen.dashState]
             }
             Text {                                // to be read out, or photographed, when it does not work
                 anchors { top: message.bottom; topMargin: 4; horizontalCenter: parent.horizontalCenter }
-                visible: screen.stepUnit !== -1
+                visible: screen.stepUnit !== -1 || screen.bigState !== 0
                 color: "#9fb0c0"
-                font.pixelSize: 20
-                text: "0.3.0   car " + screen.told(screen.stepUnit, 1) + "   sound " + screen.told(screen.stepSound, 1)
-                      + "   speaker " + screen.told(screen.stepSpeaker, 0) + "   picture " + screen.told(screen.stepPicture, 1)
+                font.pixelSize: 18
+                text: "0.4.0   big " + ["off", "OK, redrawn " + screen.bigRedrawn, "NO (" + screen.bigError + ")"][screen.bigState]
+                      + "   small: car " + screen.told(screen.stepUnit, 1) + ", sound " + screen.told(screen.stepSound, 1)
+                      + ", speaker " + screen.told(screen.stepSpeaker, 0) + ", picture " + screen.told(screen.stepPicture, 1)
             }
-            Rectangle {
-                anchors { bottom: parent.bottom; bottomMargin: free.tall ? 30 : 16; horizontalCenter: parent.horizontalCenter }
-                width: 460; height: 90; radius: 12
-                color: button.pressed ? "#a8480f" : screen.on ? "#3b4a59" : "#d9651e"
-                Text {
-                    anchors.centerIn: parent
-                    text: screen.on ? "Hide the dwarf" : "Show the dwarf"
-                    color: "white"
-                    font.pixelSize: 36
-                    font.bold: true
-                }
-                MouseArea {
-                    id: button
-                    anchors.fill: parent
-                    onClicked: if (screen.on) screen.hideAsked(); else screen.showAsked()
+            Row {
+                anchors { bottom: parent.bottom; bottomMargin: free.tall ? 30 : 14; horizontalCenter: parent.horizontalCenter }
+                spacing: 20
+                Repeater {
+                    model: 2                      // 0: big, 1: small
+                    Rectangle {
+                        property bool active: index === 0 ? screen.bigState === 1 : screen.on
+                        width: 340; height: free.tall ? 100 : 80; radius: 12
+                        color: button.pressed ? "#a8480f" : active ? "#3b4a59" : "#d9651e"
+                        Text {
+                            anchors.centerIn: parent
+                            text: (parent.active ? "Hide " : "Show ") + (index === 0 ? "big dwarf" : "small dwarf")
+                            color: "white"
+                            font.pixelSize: 32
+                            font.bold: true
+                        }
+                        MouseArea {
+                            id: button
+                            anchors.fill: parent
+                            onClicked: {
+                                if (index === 0) { if (parent.active) screen.bigHideAsked(); else screen.bigShowAsked(); }
+                                else { if (parent.active) screen.hideAsked(); else screen.showAsked(); }
+                            }
+                        }
+                    }
                 }
             }
         }

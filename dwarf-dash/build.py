@@ -58,7 +58,7 @@ def compile_view(conf):
     with open(shell, "w", encoding="utf-8") as f:
         f.write(text.replace('L"Homebrew"', 'L"%s"' % conf["ApplicationName"]))
     objs = []
-    for src in (os.path.join(HERE, "view", "main.cpp"), os.path.join(HERE, "view", "dash.cpp"), shell):
+    for src in (os.path.join(HERE, "view", "main.cpp"), os.path.join(HERE, "view", "dash.cpp"), os.path.join(HERE, "view", "big.cpp"), shell):
         objs.append(os.path.join(OUT, os.path.basename(src) + ".o"))
         subprocess.check_call(tc.cxx + tc.cflags + tc.cxxflags + ["-Wall", "-I", os.path.join(SPA, "view"), "-c", src, "-o", objs[-1]])
     return tc.link(conf["ViewProcess"], objs, ["coredll", "qt"])
@@ -76,6 +76,7 @@ def main():
     shutil.copytree(os.path.join(HERE, "qml"), os.path.join(pkg, "qml"))
     for f in glob.glob(os.path.join(HERE, "assets", "*.png")):
         shutil.copy(f, pkg)
+    shutil.copy(os.path.join(HERE, "assets", "big.pal"), pkg)
     shutil.copy(os.path.join(SPA, "LICENSE.md"), pkg)              # of the parts that are compiled in: these go with every copy
     shutil.copy(os.path.join(SPA, "ihu", "openihu", "LICENSE"), os.path.join(pkg, "LICENSE-OpenIHU.txt"))
     manifest.write_manifest(conf, os.path.join(pkg, "ManifestFile.ini"))
