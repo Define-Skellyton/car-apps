@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <!-- Drawn to be read at 100 x 100 points: few, large shapes and thick outlines. -->
+  <rect width="200" height="200" fill="#16202b"/>
+  <circle cx="100" cy="104" r="90" fill="#24384a"/>
+  <g stroke="#1b1410" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <!-- axe -->
+    <path d="M168 196 L168 62" stroke="#1b1410" stroke-width="15"/>
+    <path d="M168 196 L168 62" stroke="#9a6233" stroke-width="7"/>
+    <path d="M160 66 Q140 62 134 48 Q132 78 136 104 Q144 92 160 90 Z" fill="#c9d3dc"/>
+    <path d="M176 66 Q190 62 194 50 Q197 78 193 102 Q188 92 176 90 Z" fill="#c9d3dc"/>
+    <!-- shoulders -->
+    <path d="M18 200 Q20 150 62 142 L132 142 Q158 150 160 200 Z" fill="#3f6b46"/>
+    <!-- ears -->
+    <ellipse cx="45" cy="96" rx="11" ry="14" fill="#e3a47c"/>
+    <ellipse cx="139" cy="96" rx="11" ry="14" fill="#e3a47c"/>
+    <!-- face -->
+    <path d="M50 74 H134 V112 Q134 142 92 142 Q50 142 50 112 Z" fill="#f0b78f"/>
+    <!-- beard -->
+    <path d="M47 100 Q58 116 74 114 L110 114 Q126 116 137 100 Q148 142 126 168 Q112 184 92 196 Q72 184 58 168 Q36 142 47 100 Z" fill="#d9651e"/>
+    <!-- helmet -->
+    <path d="M42 80 Q42 22 92 18 Q142 22 142 80 Z" fill="#8d9aa8"/>
+    <path d="M83 20 Q92 14 101 20 L101 74 L83 74 Z" fill="#e2b13c"/>
+    <path d="M36 68 H148 V84 H36 Z" fill="#e2b13c"/>
+  </g>
+  <g fill="#7a5410"><circle cx="50" cy="76" r="3.5"/><circle cx="71" cy="76" r="3.5"/><circle cx="92" cy="76" r="3.5"/><circle cx="113" cy="76" r="3.5"/><circle cx="134" cy="76" r="3.5"/></g>
+  <!-- eyes under heavy brows -->
+  <circle cx="73" cy="102" r="5.5" fill="#1b1410"/><circle cx="111" cy="102" r="5.5" fill="#1b1410"/>
+  <path d="M60 95 L82 93 M124 95 L102 93" stroke="#a8480f" stroke-width="7" stroke-linecap="round"/>
+  <!-- moustache, mouth, nose -->
+  <path d="M92 122 Q76 116 60 134 Q78 142 92 132 Q106 142 124 134 Q108 116 92 122 Z" fill="#f08a3c" stroke="#1b1410" stroke-width="4" stroke-linejoin="round"/>
+  <ellipse cx="92" cy="113" rx="13" ry="11" fill="#e58f6a" stroke="#1b1410" stroke-width="4"/>
+  <!-- beard braids -->
+  <path d="M76 148 Q80 166 86 178 M108 148 Q104 166 98 178" stroke="#a8480f" stroke-width="5" fill="none" stroke-linecap="round"/>
+</svg>
