@@ -5,6 +5,7 @@ My car apps, laid out as an [SPAppstore repository](https://github.com/aaayd/SPA
 ## Apps
 
 - [Hello World](hello-world/README.md): shows "Hello World" when you open it.
+- [Restart](restart/README.md): restarts the head unit when you hold the button.
 
 ## Layout
 

@@ -22,6 +22,17 @@
           "sha256": "a21f23673c547f39cdd610db5fdbf0237adabc2c9ec946e52bb4a8bf1eb061d9"
         }
       ]
+    },
+    {
+      "id": "0x000000EA",
+      "name": "Restart",
+      "version": "0.1.0",
+      "versionCode": 10,
+      "summary": "Restarts the head unit when you hold the button.",
+      "author": "",
+      "url": "packages/0x000000EA-0.1.0.zip",
+      "size": 33637,
+      "sha256": "1ef39e888dec0fe15e12c7474950094ae2049cc403eeeebf47e51ac46549a0c5"
     }
   ]
 }
