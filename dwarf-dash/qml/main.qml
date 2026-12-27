@@ -16,6 +16,7 @@ Item {
     property int touchY: 0                        // where the part begins that the unit's own banner leaves free
     property int layoutState: 0                   // 3: on the home screen, 4: full screen, 0: not told
     signal fullScreenAsked()                      // emit it, and the view process asks the unit for full screen
+    property bool opened: false                   // full screen was asked for, or given, since the app started
 
     property int dashState: 0                     // 0: hidden, 1: starting, 2: shown, 3: another source took the sound, 4: failed
     signal showAsked()
@@ -24,11 +25,25 @@ Item {
     property bool on: dashState === 1 || dashState === 2
     property int banner: (layoutState === 3 && touchY > safeY && touchY < safeY + safeHeight - 100) ? touchY - safeY : 0
 
+    // Full screen by itself, a second after the app is opened. Once only: asked for again, it could not be made small.
+    Timer {
+        interval: 1000
+        running: screen.layoutState === 3 && !screen.opened
+        onTriggered: { screen.opened = true; screen.fullScreenAsked(); }
+    }
+    onLayoutStateChanged: if (layoutState === 4) opened = true
+
     Rectangle {
         x: screen.safeX; y: screen.safeY
         width: screen.safeWidth > 0 ? screen.safeWidth : screen.width
         height: screen.safeHeight > 0 ? screen.safeHeight : screen.height
         color: "#16202b"
+
+        MouseArea {                               // made small, a tap beside the button makes it full screen again
+            anchors.fill: parent
+            enabled: screen.layoutState === 3
+            onClicked: screen.fullScreenAsked()
+        }
 
         Item {
             id: free
@@ -40,13 +55,13 @@ Item {
                 id: dwarf
                 source: "../dwarf_big.png"
                 smooth: true
-                width: free.tall ? 480 : 180; height: width
+                width: free.tall ? 600 : 180; height: width
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: free.tall ? 40 : 10
+                y: free.tall ? 20 : 10
             }
             Text {
                 id: message
-                anchors { top: dwarf.bottom; topMargin: free.tall ? 30 : 8; horizontalCenter: parent.horizontalCenter }
+                anchors { top: dwarf.bottom; topMargin: free.tall ? 16 : 8; horizontalCenter: parent.horizontalCenter }
                 width: parent.width - 60
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
@@ -59,7 +74,7 @@ Item {
                        "The car did not allow it. The log says why."][screen.dashState]
             }
             Rectangle {
-                anchors { bottom: parent.bottom; bottomMargin: free.tall ? 40 : 16; horizontalCenter: parent.horizontalCenter }
+                anchors { bottom: parent.bottom; bottomMargin: free.tall ? 30 : 16; horizontalCenter: parent.horizontalCenter }
                 width: 460; height: 90; radius: 12
                 color: button.pressed ? "#a8480f" : screen.on ? "#3b4a59" : "#d9651e"
                 Text {

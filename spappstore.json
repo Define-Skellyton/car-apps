@@ -6,15 +6,27 @@
     {
       "id": "0x000000E8",
       "name": "Dwarf Dash",
-      "version": "0.1.0",
-      "versionCode": 10,
+      "version": "0.2.0",
+      "versionCode": 20,
       "summary": "Shows a dwarf on the driver display. For the 12.3-inch display and IHU 3.2.",
       "author": "",
-      "url": "packages/0x000000E8-0.1.0.zip",
-      "size": 131275,
-      "sha256": "9b15caea55898af0769487387897a0a35d934bf4717dacdf8c29175a0cba5e89",
+      "url": "packages/0x000000E8-0.2.0.zip",
+      "size": 142304,
+      "sha256": "0da897241cfe1b9031d01f17b4c059fdf919bfd21db44b18612cc9eedb7499b8",
       "ihu": [
         "3.2"
+      ],
+      "versions": [
+        {
+          "version": "0.1.0",
+          "versionCode": 10,
+          "url": "packages/0x000000E8-0.1.0.zip",
+          "size": 131275,
+          "sha256": "9b15caea55898af0769487387897a0a35d934bf4717dacdf8c29175a0cba5e89",
+          "ihu": [
+            "3.2"
+          ]
+        }
       ]
     },
     {
