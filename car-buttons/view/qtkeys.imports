@@ -1,0 +1,7 @@
+# What this app takes from the unit's Qt on top of SPAppstore's view/qt.imports.
+@dll Qt5Core.dll
+?type@QEvent@@QBA?AW4Type@1@XZ
+?installEventFilter@QObject@@QAAXPAV1@@Z
+@dll Qt5Gui.dll
+?key@QKeyEvent@@QBAHXZ
+?isAutoRepeat@QKeyEvent@@QBA_NXZ
