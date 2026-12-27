@@ -13,6 +13,11 @@
 enum { HIDDEN, STARTING, SHOWN, TAKEN, FAILED };           /* dashState in qml/main.qml */
 static volatile int state = HIDDEN, wanted;
 
+/* How each step went, for the small print on the screen: a car has no easier way to tell. -1: not tried */
+enum { UNIT, SOUND, SPEAKER, PICTURE, STEPS };
+static const char *const step_names[STEPS] = { "stepUnit", "stepSound", "stepSpeaker", "stepPicture" };
+static volatile int step[STEPS] = { -1, -1, -1, -1 };
+
 /* ---- whose the sound is ---- */
 
 static volatile int ours;
@@ -113,6 +118,7 @@ static HANDLE silence_open()
   WaveFormat f = { 1, 2, RATE, RATE * 4, 4, 16, 0 };
   int e = wave_open(&out, id, &f, 0, 0, 0);
   ihu_log(L"[dash] sound device %d: %d (0 is good)", (int)id, e);
+  step[SPEAKER] = e;
   if (e) return 0;
   for (int i = 0; i < BLOCKS; i++) {
     memset(&header[i], 0, sizeof header[i]);
@@ -157,8 +163,8 @@ static Text text_of(const char *s) { Text t = { s, (unsigned)strlen(s) }; if (t.
 
 static bool show(bool on)
 {
-  Text name = text_of(on ? "Dwarf Dash" : ""), none = text_of(""), title = text_of(on ? "Dwarf" : ""), path = text_of(on ? picture : "");
-  int ok = display_show(display, &name, &none, &none, &title, &path) & 0xFF;
+  Text name = text_of(on ? "Dwarf Dash" : ""), maker = text_of(on ? "Dwarf Dash" : ""), album = text_of(on ? "Driver display" : ""), title = text_of(on ? "Dwarf" : ""), path = text_of(on ? picture : "");
+  int ok = display_show(display, &name, &maker, &album, &title, &path) & 0xFF;
   ihu_log(L"[dash] picture %s: %s", on ? L"given" : L"cleared", ok ? L"taken" : L"refused");
   return ok != 0;
 }
@@ -168,6 +174,7 @@ static int run()                                           /* until it is not wa
   int accepted = ask_sound(resources) & 0xFF;
   for (int i = 0; i < 40 && !ours; i++) Sleep(25);
   ihu_log(L"[dash] asked for the sound: %d, it is %s", accepted, ours ? L"ours" : L"another's");
+  step[SOUND] = ours != 0;
   if (!ours) return FAILED;
 
   int end = HIDDEN, given = 0, refused = 0;
@@ -179,10 +186,13 @@ static int run()                                           /* until it is not wa
     if (!wanted) break;
     if (!silence_feed(out)) { end = FAILED; break; }
     DWORD now = GetTickCount();
-    /* The unit drops what it is given while it is busy, without a word: so it is given twice, and again after a refusal. */
-    if (given < 2 && (!given_at || now - given_at > 3000)) {
+    /* The unit drops what it is given while it is busy, without a word, and the display may be off and come on later: so it is
+     * given twice at first, and then every ten seconds. */
+    if (!given_at || now - given_at > (given < 2 ? 3000u : 10000u)) {
       given_at = now | 1;
-      if (show(true)) { given++; state = SHOWN; }
+      bool taken = show(true);
+      step[PICTURE] = taken;
+      if (taken) { given++; refused = 0; state = SHOWN; }
       else if (++refused == 3) { end = FAILED; break; }
     }
     if (now - asked_at > 1000 && ours) { asked_at = now; ask_sound(resources); }      /* once a second, as Android Auto+ does to keep it */
@@ -202,7 +212,8 @@ static DWORD dash_thread(void *)
   for (;; Sleep(50)) {
     if (!wanted) { if (state == SHOWN || state == STARTING) state = HIDDEN; continue; }
     state = STARTING;
-    if (!tried) { tried = true; connect_unit(); }
+    if (!tried) { tried = true; step[UNIT] = connect_unit(); }
+    step[SOUND] = step[SPEAKER] = step[PICTURE] = -1;
     int end = resources ? run() : FAILED;
     if (end != HIDDEN) wanted = 0;                         /* else it was hidden, and may have been asked for again since */
     state = end;
@@ -237,7 +248,7 @@ static QMetaObject dash_meta = { { 0 /* QObject's, set at start */, &dash_string
 
 class DashLink : public QObject {
 public:
-  explicit DashLink(QObject *r) : QObject(0), root(r), told(-1) { startTimer(200, Qt::CoarseTimer); }
+  explicit DashLink(QObject *r) : QObject(0), root(r), told(-1) { for (int i = 0; i < STEPS; i++) steps_told[i] = -1; startTimer(200, Qt::CoarseTimer); }
   const QMetaObject *metaObject() const override { return &dash_meta; }
   int qt_metacall(QMetaObject::Call c, int id, void **a) override
   {
@@ -251,10 +262,14 @@ protected:
   {
     int now = state;
     if (now != told) { told = now; root->setProperty("dashState", QVariant(now)); }
+    for (int i = 0; i < STEPS; i++) {
+      int v = step[i];
+      if (v != steps_told[i]) { steps_told[i] = v; root->setProperty(step_names[i], QVariant(v)); }
+    }
   }
 private:
   QObject *root;
-  int told;
+  int told, steps_told[STEPS];
 };
 
 void dash_start(QQuickView *view)

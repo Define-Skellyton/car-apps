@@ -19,9 +19,14 @@ Item {
     property bool opened: false                   // full screen was asked for, or given, since the app started
 
     property int dashState: 0                     // 0: hidden, 1: starting, 2: shown, 3: another source took the sound, 4: failed
+    property int stepUnit: -1                     // how each step went; -1: not tried
+    property int stepSound: -1
+    property int stepSpeaker: -1                  // 0 is good here, else the unit's error number
+    property int stepPicture: -1
     signal showAsked()
     signal hideAsked()
 
+    function told(v, good) { return v === -1 ? "-" : v === good ? "OK" : "NO (" + v + ")"; }
     property bool on: dashState === 1 || dashState === 2
     property int banner: (layoutState === 3 && touchY > safeY && touchY < safeY + safeHeight - 100) ? touchY - safeY : 0
 
@@ -71,7 +76,15 @@ Item {
                        "Asking the car...",
                        "The dwarf was sent to the driver display.",
                        "Another source is playing, so the dwarf has left.",
-                       "The car did not allow it. The log says why."][screen.dashState]
+                       "The car did not allow it. The line below says why."][screen.dashState]
+            }
+            Text {                                // to be read out, or photographed, when it does not work
+                anchors { top: message.bottom; topMargin: 4; horizontalCenter: parent.horizontalCenter }
+                visible: screen.stepUnit !== -1
+                color: "#9fb0c0"
+                font.pixelSize: 20
+                text: "0.3.0   car " + screen.told(screen.stepUnit, 1) + "   sound " + screen.told(screen.stepSound, 1)
+                      + "   speaker " + screen.told(screen.stepSpeaker, 0) + "   picture " + screen.told(screen.stepPicture, 1)
             }
             Rectangle {
                 anchors { bottom: parent.bottom; bottomMargin: free.tall ? 30 : 16; horizontalCenter: parent.horizontalCenter }
