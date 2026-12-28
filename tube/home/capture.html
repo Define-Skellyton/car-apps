@@ -1,0 +1,76 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tube: sends the picture to the car</title>
+<style>body { font: 18px/1.5 system-ui, sans-serif; margin: 40px; max-width: 560px }</style>
+<h1>Tube</h1>
+<p>This window sends the video to the car. Leave it open. It may lie behind other windows, but do not minimise it or
+the YouTube window.</p>
+<script>
+// Films the YouTube tab, picture and sound, and hands it to start.mjs in small pieces.
+const TYPES = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1.42E01F,opus'];
+let source = null;
+let recorder = null;
+
+const isLive = () => source?.active && source.getTracks().every(track => track.readyState === 'live');
+
+window.openSource = async (width, height) => {
+  if (isLive()) return;
+  source = await navigator.mediaDevices.getDisplayMedia({
+    video: { width: { max: width }, height: { max: height }, frameRate: { max: 30 } },
+    audio: {
+      suppressLocalAudioPlayback: true, // the computer at home stays silent
+      echoCancellation: false,
+      noiseSuppression: false,
+      autoGainControl: false,
+    },
+  });
+  if (!source.getAudioTracks().length) throw new Error('Chrome gave no sound');
+};
+
+// The tab has just changed its shape. A recording that begins before the pictures have followed would be damaged, and
+// the track's own settings are ahead of the pictures. So a video shows them, and its size is looked at.
+const viewer = document.createElement('video');
+viewer.muted = true;
+
+const waitForShape = async (width, height) => {
+  if (viewer.srcObject !== source) viewer.srcObject = source;
+  await viewer.play();
+  let good = 0;
+  for (let i = 0; i < 100 && good < 5; i++) {
+    const isRight = Math.abs(viewer.videoWidth / viewer.videoHeight - width / height) < 0.02;
+    good = isRight ? good + 1 : 0;
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  viewer.pause();
+  if (good < 5) throw new Error(`The picture kept its old shape, ${viewer.videoWidth} x ${viewer.videoHeight}`);
+};
+
+window.startRecorder = async (stream, width, height, bitsPerSecond) => {
+  stopRecorder();
+  await waitForShape(width, height);
+  const mimeType = TYPES.find(type => MediaRecorder.isTypeSupported(type));
+  if (!mimeType) throw new Error('This Chrome cannot make H.264 video');
+  recorder = new MediaRecorder(source, {
+    mimeType,
+    videoBitsPerSecond: bitsPerSecond,
+    audioBitsPerSecond: 128000,
+    videoKeyFrameIntervalDuration: 1000,
+  });
+  // One after the other, so that the pieces arrive in their order.
+  let last = Promise.resolve();
+  recorder.ondataavailable = ({ data }) => {
+    if (!data.size) return;
+    last = last.then(() => fetch(location.pathname + '/' + stream, { method: 'POST', body: data })).catch(() => {});
+  };
+  recorder.start(250);
+  return mimeType;
+};
+window.pauseRecorder = paused => {
+  if (paused && recorder?.state === 'recording') recorder.pause();
+  if (!paused && recorder?.state === 'paused') recorder.resume();
+};
+window.stopRecorder = () => {
+  if (recorder && recorder.state !== 'inactive') recorder.stop();
+  recorder = null;
+};
+</script>

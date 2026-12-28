@@ -1,0 +1,315 @@
+<!doctype html>
+<!--
+  Tube, the part for the car. It runs in the Supernova engine, so: no CSS transitions, no WebSocket, one
+  request at a time. Still pictures come only for a few seconds after a tap. Moving ones come only
+  as a <video>, whose picture the engine shows only while the car is parked.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tube</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; background: #0a0a0e; color: #ffffff; font-family: Inter, sans-serif; font-size: 24px; }
+      .row { display: flex; gap: 8px; padding: 8px; height: 88px; }
+      button { flex: 1; height: 72px; border: 0; border-radius: 12px; background: #2a2835; color: #ffffff; font-size: 24px; }
+      button.main { background: #c2410c; }
+      input { flex: 3; min-width: 0; height: 72px; border: 0; border-radius: 12px; padding: 0 18px; background: #ffffff; color: #111111; font-size: 26px; }
+      #setup { padding: 28px; }
+      #setup input { display: block; width: 100%; margin: 8px 0 20px; }
+      #setup button { display: block; width: 100%; }
+      #screen { display: block; width: 100%; background: #16151d; }
+      #video { display: block; width: 100%; background: #000000; }
+      #title { padding: 14px 16px 4px; height: 76px; overflow: hidden; font-size: 22px; line-height: 1.35; }
+      .note { padding: 0 16px; min-height: 34px; color: #c9c5d6; font-size: 20px; }
+      [hidden] { display: none; }
+    </style>
+  </head>
+  <body>
+    <div id="setup" hidden>
+      <h1>Tube</h1>
+      <p>Type what the computer at home shows. You do this only once.</p>
+      <label>Address<input id="address" placeholder="name.tail1234.ts.net" autocomplete="off" /></label>
+      <label>Code<input id="code" placeholder="abcd-efgh-jkmn" autocomplete="off" /></label>
+      <button id="connect" class="main">Connect</button>
+      <p id="complaint"></p>
+    </div>
+
+    <div id="browse" hidden>
+      <div class="row">
+        <button id="home">Home</button>
+        <input id="words" placeholder="Search YouTube" autocomplete="off" />
+        <button id="search" class="main">Search</button>
+      </div>
+      <!-- The engine looks for touch-action here only: with it, the page keeps the finger. -->
+      <img id="screen" alt="" draggable="false" style="touch-action: none" />
+      <div class="row">
+        <button id="back">Back</button>
+        <button id="up">Up</button>
+        <button id="down">Down</button>
+        <button id="again">Refresh</button>
+      </div>
+      <div class="note" id="browse-note"></div>
+    </div>
+
+    <div id="watch" hidden>
+      <video id="video" preload="none" style="touch-action: none"></video>
+      <div id="title"></div>
+      <div class="note" id="watch-note"></div>
+      <div class="row">
+        <button id="rewind">-10 s</button>
+        <button id="pause" class="main">Pause</button>
+        <button id="forward">+10 s</button>
+      </div>
+      <div class="row">
+        <button id="leave">Back to the list</button>
+        <button id="restart">Start again</button>
+      </div>
+    </div>
+
+    <script>
+      const $ = id => document.getElementById(id);
+      const video = $('video');
+      const ROWS_HEIGHT = 88 + 88 + 34;
+      const LOOKS_AFTER_A_TAP = [300, 900, 1500, 2500, 4000]; // ms from one to the next
+
+      let base = '';
+      let code = '';
+      let view = '';
+      let picture = ''; // which one is on the screen
+      let round = 0; // counts taps: what an earlier one began ends with the next
+      let playing = ''; // the stream that the video has
+      let failures = 0;
+
+      const show = name => {
+        view = name;
+        for (const id of ['setup', 'browse', 'watch']) $(id).hidden = id !== name;
+      };
+      const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+      /* ---- the computer at home ---- */
+
+      const ask = async (path, details) => {
+        const response = await fetch(base + '/api/' + path, {
+          method: details ? 'POST' : 'GET',
+          headers: { 'x-tube-code': code },
+          body: details ? JSON.stringify(details) : undefined,
+        });
+        if (response.status === 403) throw new Error('The code is wrong.');
+        if (response.status === 503) throw new Error('The computer at home is still starting. Try again in a moment.');
+        if (!response.ok) throw new Error('The computer at home answered with an error (' + response.status + ').');
+        return response;
+      };
+
+      const explain = error =>
+        /fetch/i.test(error.message)
+          ? 'The computer at home does not answer. Is Tube running there, and is the funnel switched on?'
+          : error.message;
+
+      /* ---- browsing ---- */
+
+      const screenHeight = () => Math.max(200, innerHeight - ROWS_HEIGHT);
+
+      const look = async () => {
+        const size = 'width=' + Math.round(innerWidth) + '&height=' + Math.round(screenHeight());
+        const response = await ask('picture?' + size + '&have=' + picture);
+        if (response.status !== 200) return;
+        const url = URL.createObjectURL(await response.blob());
+        const next = new Image();
+        next.onload = () => {
+          const old = $('screen').src;
+          $('screen').src = url;
+          if (old.startsWith('blob:')) URL.revokeObjectURL(old);
+        };
+        next.src = url;
+        picture = response.headers.get('x-tube-picture') || '';
+      };
+
+      /** Follows what happens at home for a few seconds. */
+      const follow = async () => {
+        const mine = ++round;
+        $('browse-note').textContent = 'Loading…';
+        try {
+          for (const pause of LOOKS_AFTER_A_TAP) {
+            await wait(pause);
+            if (mine !== round) return;
+            const state = await (await ask('state')).json();
+            if (mine !== round) return;
+            if (state.mode === 'watch') return watch();
+            await look();
+          }
+          if (mine === round) $('browse-note').textContent = '';
+        } catch (error) {
+          if (mine === round) $('browse-note').textContent = explain(error);
+        }
+      };
+
+      const browse = () => {
+        show('browse');
+        $('screen').style.height = screenHeight() + 'px';
+        follow();
+      };
+
+      const order = async (name, details = {}) => {
+        round++;
+        try {
+          await ask(name, details);
+        } catch (error) {
+          $('browse-note').textContent = explain(error);
+          return;
+        }
+        follow();
+      };
+
+      /** Calls back with the place of a tap, or with how far a finger has moved the page. */
+      const feel = (element, onTap, onDrag) => {
+        let start = null;
+        element.addEventListener('pointerdown', event => (start = event));
+        element.addEventListener('pointercancel', () => (start = null));
+        element.addEventListener('pointerup', event => {
+          if (!start) return;
+          const box = element.getBoundingClientRect();
+          const moved = start.clientY - event.clientY;
+          const isDrag = Math.abs(moved) > 24;
+          if (isDrag) onDrag?.(moved / box.height);
+          else onTap((start.clientX - box.left) / box.width, (start.clientY - box.top) / box.height);
+          start = null;
+        });
+      };
+
+      feel($('screen'), (x, y) => order('tap', { x, y }), by => order('scroll', { by }));
+      $('home').onclick = () => order('home');
+      $('back').onclick = () => order('back');
+      $('up').onclick = () => order('scroll', { by: -0.8 });
+      $('down').onclick = () => order('scroll', { by: 0.8 });
+      $('again').onclick = follow;
+      const search = () => {
+        const text = $('words').value.trim();
+        if (text) order('search', { text });
+      };
+      $('search').onclick = search;
+      $('words').addEventListener('keydown', event => event.key === 'Enter' && search());
+
+      /* ---- watching ---- */
+
+      const say = text => ($('watch-note').textContent = text);
+
+      /** Follows the video until it is left. */
+      const watch = async () => {
+        const mine = ++round;
+        if (view !== 'watch') playing = '';
+        show('watch');
+        $('pause').textContent = 'Pause';
+        say('Getting the video ready…');
+        while (mine === round) {
+          try {
+            const state = await (await ask('state')).json();
+            if (mine !== round) return;
+            failures = 0;
+            if (state.mode !== 'watch') return leave();
+            $('title').textContent = state.title;
+            if (state.problem) say('It did not work at home: ' + state.problem);
+            if (state.stream && state.stream !== playing) {
+              playing = state.stream;
+              video.src = base + '/live/' + playing + '/index.m3u8';
+              // The app was opened anew: its engine plays nothing before the page has been touched.
+              video.play().catch(error => {
+                if (error.name !== 'NotAllowedError') return; // the error event tells
+                $('pause').textContent = 'Play';
+                say('Tap Play.');
+              });
+            }
+          } catch (error) {
+            if (mine !== round) return;
+            if (++failures > 2) say(explain(error));
+          }
+          await wait(playing ? 4000 : 700);
+        }
+      };
+
+      const leave = () => {
+        round++;
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+        playing = '';
+        picture = '';
+        browse();
+      };
+
+      const tell = async (name, details = {}) => {
+        try {
+          await ask(name, details);
+          return true;
+        } catch (error) {
+          say(explain(error));
+          return false;
+        }
+      };
+
+      video.addEventListener('playing', () => say(''));
+      video.addEventListener('waiting', () => say('Loading…'));
+      video.addEventListener('error', () => playing && say('The video stopped. Tap Start again.'));
+
+      // For what lies over the video, such as "Skip" on an advertisement. It reaches home some seconds
+      // after it was filmed.
+      feel(video, (x, y) => tell('tap', { x, y }));
+
+      $('pause').onclick = async () => {
+        const pausing = !video.paused;
+        $('pause').textContent = pausing ? 'Play' : 'Pause';
+        if (pausing) video.pause();
+        else video.play().catch(() => {});
+        await tell(pausing ? 'pause' : 'play');
+      };
+      const skip = async by => {
+        video.pause();
+        say('Going there…');
+        if (await tell('skip', { by })) watch();
+      };
+      $('rewind').onclick = () => skip(-10);
+      $('forward').onclick = () => skip(10);
+      $('restart').onclick = async () => {
+        video.pause();
+        say('Starting again…');
+        if (await tell('restart')) {
+          playing = '';
+          watch();
+        }
+      };
+      $('leave').onclick = async () => {
+        round++;
+        video.pause();
+        say('Going back…');
+        if (await tell('back')) leave();
+      };
+
+      /* ---- the first time ---- */
+
+      const connect = async () => {
+        const typed = $('address').value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+        base = typed ? 'https://' + typed : '';
+        // Opened from the computer at home itself, the page knows the address.
+        if (!typed && location.protocol.startsWith('http')) base = location.origin;
+        code = $('code').value.trim();
+        if (!base || !code) return ($('complaint').textContent = 'Both are needed.');
+        $('complaint').textContent = 'Connecting…';
+        try {
+          await ask('state');
+          localStorage.setItem('tube', JSON.stringify({ base, code }));
+          browse();
+        } catch (error) {
+          $('complaint').textContent = explain(error);
+        }
+      };
+      $('connect').onclick = connect;
+
+      const saved = JSON.parse(localStorage.getItem('tube') || 'null');
+      if (saved) {
+        ({ base, code } = saved);
+        browse();
+      } else show('setup');
+    </script>
+  </body>
+</html>
