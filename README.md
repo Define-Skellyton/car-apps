@@ -5,6 +5,7 @@ My car apps, laid out as an [SPAppstore repository](https://github.com/aaayd/SPA
 ## Apps
 
 - [Hello World](hello-world/README.md): shows "Hello World" when you open it.
+- [CarPlay Large](carplay/README.md): shows CarPlay larger, on IHU 3.2. Made from the work of nis057489 and Zephyre195.
 
 ## Layout
 
