@@ -22,6 +22,20 @@
           "sha256": "a21f23673c547f39cdd610db5fdbf0237adabc2c9ec946e52bb4a8bf1eb061d9"
         }
       ]
+    },
+    {
+      "id": "0x000000EC",
+      "name": "Tube",
+      "version": "0.1.0",
+      "versionCode": 10,
+      "summary": "Shows YouTube from your own computer at home. Needs Tube running there. Only while parked.",
+      "author": "",
+      "url": "packages/0x000000EC-0.1.0.zip",
+      "size": 5004519,
+      "sha256": "f53d595fc7c10a45fb69b7358748da99b46ef59e5098ffe4e64dc1ff19f07f69",
+      "ihu": [
+        "3.2"
+      ]
     }
   ]
 }
