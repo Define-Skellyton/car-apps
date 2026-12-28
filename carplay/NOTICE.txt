@@ -1,0 +1,26 @@
+CarPlay Large | Personal, noncommercial project
+A changed copy of CarPlay Full 0.5.1 (https://github.com/nis057489/Sensus_Fullscreen_Carplay) on CarPlay Core
+(https://github.com/nis057489/Sensus-CarPlay-Core, commit cfc112a), both by nis057489. They were made from Lysview
+(https://github.com/Zephyre195/lysviewv2.0) by Zephyre195.
+Changed on 28 December 2026: the name, icon and button colour, and in CarPlay Core how the size is set and kept, how often the program looks
+while no iPhone is there, and more lines in the log.
+Experimental. Not affiliated with or endorsed by any of them, Volvo or Apple.
+
+Copyright (C) 2026 Zephyre195
+Copyright (C) 2026 nis057489
+Copyright (C) 2026 aaayd (https://github.com/aaayd): the window, log, H.264, video decoder and drawing code come from
+SensusAuto 0.1.0-beta and SensusMirror 0.2.2-beta (https://github.com/aaayd/SPAppstore-Repo, branch beta).
+The addresses for the DiPO.exe with the checksum 0F5D5C05 were found by zengchao0215.
+The iPhone's map on the driver display comes from Lysview 2.0 by Zephyre195. It is decoded with FFmpeg's H.264 decoder: GNU Lesser General
+Public License 2.1 or later, see carplay-core.txt.
+
+This program is free software: GNU General Public License version 2, see GPL-2.0.txt. It comes without any warranty.
+Its complete source code is in the folder "carplay" of https://github.com/Define-Skellyton/car-apps, where this package came from.
+
+The small runtime and CE build tools are by X119 and OpenIHU contributors: see openihu.txt (MIT).
+The build tools by aaayd are under the PolyForm Noncommercial License 1.0.0 (https://polyformproject.org/licenses/noncommercial/1.0.0).
+Required Notice: Copyright (c) 2026 aaayd (https://github.com/aaayd)
+Credit to sls13n for Sensus Qt interface research (MIT).
+OpenIHU also showed that CarPlay can fill a Sensus screen, and what size in millimetres it needs.
+
+No vehicle software, CarPlay implementation or Qt libraries are included.

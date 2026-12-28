@@ -4,6 +4,20 @@
   "discoverable": false,
   "apps": [
     {
+      "id": "0x000000ED",
+      "name": "CarPlay Large",
+      "version": "0.1.0",
+      "versionCode": 10,
+      "summary": "Shows CarPlay larger, 748 x 856. Experimental, not tried in a car. Remove other large CarPlay apps first.",
+      "author": "nis057489 and Zephyre195, changed",
+      "url": "packages/0x000000ED-0.1.0.zip",
+      "size": 415376,
+      "sha256": "6d1cc0136d26905cc7cfb97bf92c8053258984448146c914f6916eb5f406b630",
+      "ihu": [
+        "3.2"
+      ]
+    },
+    {
       "id": "0x000000E7",
       "name": "Hello World",
       "version": "1.1.0",
